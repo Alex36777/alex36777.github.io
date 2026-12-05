@@ -421,6 +421,10 @@ body,:root[data-theme="light"] body{background:var(--bg)!important}
 .ix-c b{font-weight:600;font-size:15px}.ix-c span{color:var(--muted);font-size:13px;line-height:1.35}
 .ix-c:hover{border-color:var(--lamp)}
 .hero-grid .nw-head h2{font-size:28px}
+.quick-nav{display:flex;flex-wrap:wrap;gap:8px 12px;padding-bottom:14px}
+.quick-nav .btn{min-height:44px;justify-content:center}
+#h-all,#h-map{scroll-margin-top:84px}
+@media (max-width:440px){.quick-nav .btn{padding-inline:11px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -436,6 +440,11 @@ body,:root[data-theme="light"] body{background:var(--bg)!important}
     <a class="brand" href="/"><img src="images/logo-128.jpg" alt=""><span>Не все <b>так просто!</b></span></a>
     <span class="nav-r"><button class="tbtn" type="button" data-fs aria-label="Размер шрифта">Aa</button><button class="tbtn" type="button" data-th aria-label="Светлая или тёмная тема">☀</button><a class="btn ghost" href="https://dzen.ru/id/6ac51b68ff198c5f7a5f1dab" target="_blank" rel="noopener"><span class="long">Канал на Дзене</span><span class="short">Дзен</span></a></span>
   </div>
+  <nav class="wrap quick-nav" aria-label="Быстрые ссылки">
+    <a class="btn" href="#h-all">Все статьи</a>
+    <a class="btn ghost" href="/news/">Новости</a>
+    <a class="btn ghost" href="#h-map">Карта находок</a>
+  </nav>
   <div class="wrap hero-grid">
     <div class="hero-in">
       <span class="label">Находки · тайны · загадки прошлого</span>
@@ -541,7 +550,6 @@ show();})();</script><!--/news--></div>
 </header>
 
 <main>
-<nav class="wrap" aria-label="Быстрые ссылки" style="display:flex;flex-wrap:wrap;gap:12px;padding-block:16px"><a class="btn ghost" href="#h-all">Все статьи</a><a class="btn ghost" href="/news/">Новости</a><a class="btn ghost" href="#h-map">Карта находок</a></nav>
 <section class="wrap day-sec" aria-label="Находка дня"><div class="day" id="day"></div><p class="since" id="since" hidden></p></section>
 
 <section class="wrap" aria-labelledby="h-top">
@@ -1006,6 +1014,15 @@ document.getElementById("f-count").textContent = D.length;
   document.getElementById("g-next").addEventListener("click", next);
   next();
 })();
+// Prefer the local article so readers can keep exploring the site.
+const siteArticle = u => typeof SLUG !== "undefined" && Object.prototype.hasOwnProperty.call(SLUG,u) ? "/st/" + SLUG[u] + "/" : null;
+const sp = u => siteArticle(u) || url(u);
+const readArticle = (u, cls) => {
+  const local = siteArticle(u);
+  return local ? `<a class="${cls}" href="${local}">Читать статью →</a>`
+    : `<a class="${cls}" href="${url(u)}" target="_blank" rel="noopener">Читать на Дзене →</a>`;
+};
+
 // map of finds
 (function(){
   const svgEl = document.getElementById("map-svg"); if (!svgEl || !window.d3 || !d3.geoNaturalEarth1 || !window.topojson) return;
@@ -1083,7 +1100,7 @@ document.getElementById("f-count").textContent = D.length;
   const box = document.getElementById("map"), pop = document.getElementById("map-pop"); let cur = null;
   function open(d, x, y, g){
     if (cur) cur.classList.remove("on"); cur = g; g.classList.add("on");
-    pop.innerHTML = `<button class="x" type="button" aria-label="Закрыть">×</button><img src="${img(d.u)}" alt=""><div class="b"><span class="k">${CATS[d.c]}${d.a && d.a < 1e6 ? " · " + fmtAge(d.a) : ""}</span><h3>${esc(d.t)}</h3><a class="go2" href="${url(d.u)}" target="_blank" rel="noopener">Читать на Дзене →</a></div>`;
+    pop.innerHTML = `<button class="x" type="button" aria-label="Закрыть">×</button><img src="${img(d.u)}" alt=""><div class="b"><span class="k">${CATS[d.c]}${d.a && d.a < 1e6 ? " · " + fmtAge(d.a) : ""}</span><h3>${esc(d.t)}</h3>${readArticle(d.u,"go2")}</div>`;
     pop.hidden = false;
     const br = box.getBoundingClientRect(), sr = svgEl.getBoundingClientRect();
     const px = sr.left - br.left + (x - V.x)/V.w*sr.width, py = sr.top - br.top + (y - V.y)/V.h*sr.height, pw = pop.offsetWidth, ph = pop.offsetHeight;
@@ -1097,9 +1114,6 @@ document.getElementById("f-count").textContent = D.length;
   addEventListener("keydown", e => { if (e.key === "Escape") closePop(); });
 })();
 
-// site pages
-const sp = u => (typeof SLUG !== "undefined" && SLUG[u]) ? "/st/" + SLUG[u] + "/" : url(u);
-
 // find of the day
 (function(){
   const box = document.getElementById("day"); if (!box || !D.length) return;
@@ -1108,7 +1122,7 @@ const sp = u => (typeof SLUG !== "undefined" && SLUG[u]) ? "/st/" + SLUG[u] + "/
   const pool = [...D].sort((a,b) => a.o - b.o), d = pool[(dayN * 7919) % pool.length];
   const date = msk.toLocaleDateString("ru-RU", {day:"numeric", month:"long"});
   box.style.setProperty("--c", col(d.c));
-  box.innerHTML = `<a class="day-img" href="${sp(d.u)}" tabindex="-1" aria-hidden="true"><img src="${img(d.u)}" alt=""></a><div class="day-b"><span class="kicker"><span class="day-dot"></span>Находка дня · ${date}</span><h2>${esc(d.t)}</h2>${ex(d.u) ? `<p>${esc(ex(d.u))}</p>` : ""}<span class="day-meta">${CATS[d.c]}${d.a && d.a < 1e6 ? " · " + fmtAge(d.a) : ""}</span><div class="ctas"><a class="btn" href="${url(d.u)}" target="_blank" rel="noopener">Читать на Дзене</a><a class="btn ghost" href="${sp(d.u)}">О находке</a></div></div>`;
+  box.innerHTML = `<a class="day-img" href="${sp(d.u)}" tabindex="-1" aria-hidden="true"><img src="${img(d.u)}" alt=""></a><div class="day-b"><span class="kicker"><span class="day-dot"></span>Находка дня · ${date}</span><h2>${esc(d.t)}</h2>${ex(d.u) ? `<p>${esc(ex(d.u))}</p>` : ""}<span class="day-meta">${CATS[d.c]}${d.a && d.a < 1e6 ? " · " + fmtAge(d.a) : ""}</span><div class="ctas">${readArticle(d.u,"btn")}${siteArticle(d.u) ? `<a class="btn ghost" href="${url(d.u)}" target="_blank" rel="noopener">Оригинал в Дзене</a>` : ""}</div></div>`;
 })();
 
 // time machine
